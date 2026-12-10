@@ -3,15 +3,20 @@ import { RequestCategory, RequestPriority, RequestStatus } from '@prisma/client'
 
 export const idParamSchema = z.object({ id: z.uuid('Invalid id') });
 
-export const createRequestSchema = z.object({
+const requestFields = z.object({
   title: z.string().trim().min(3, 'Title must be at least 3 characters').max(150),
   description: z.string().trim().min(10, 'Description must be at least 10 characters').max(5000),
   category: z.enum(RequestCategory),
-  priority: z.enum(RequestPriority).default(RequestPriority.MEDIUM),
+  priority: z.enum(RequestPriority),
 });
 
-// Edit: same fields, all optional, but at least one must be sent. Status is NOT editable here.
-export const updateRequestSchema = createRequestSchema
+export const createRequestSchema = requestFields.extend({
+  priority: requestFields.shape.priority.default(RequestPriority.MEDIUM),
+});
+
+// Edit: same fields, all optional (no defaults, so untouched fields stay as they are),
+// but at least one must be sent. Status is NOT editable here – it has its own endpoint.
+export const updateRequestSchema = requestFields
   .partial()
   .strict()
   .refine((data) => Object.keys(data).length > 0, { message: 'Provide at least one field to update' });
