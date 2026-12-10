@@ -1,0 +1,23 @@
+# ---- build stage ----
+FROM node:22-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY prisma ./prisma
+RUN npx prisma generate
+COPY tsconfig.json ./
+COPY src ./src
+RUN npm run build
+
+# ---- runtime stage ----
+FROM node:22-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY package*.json ./
+RUN npm ci --omit=dev && npm install --no-save prisma@6 tsx
+COPY prisma ./prisma
+RUN npx prisma generate
+COPY --from=build /app/dist ./dist
+EXPOSE 4000
+# Apply migrations, seed demo data (idempotent), then start the API.
+CMD ["sh", "-c", "npx prisma migrate deploy && npx tsx prisma/seed.ts && node dist/server.js"]
