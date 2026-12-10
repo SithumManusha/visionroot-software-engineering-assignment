@@ -25,6 +25,16 @@ export interface ServiceRequest {
   owner: { id: string; name: string; email: string };
   createdAt: string;
   updatedAt: string;
+  _count?: { attachments: number };
+}
+
+export interface Attachment {
+  id: string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+  createdAt: string;
+  uploadedBy: { id: string; name: string };
 }
 
 export interface HistoryEntry {
@@ -37,6 +47,7 @@ export interface HistoryEntry {
 
 export interface ServiceRequestDetail extends ServiceRequest {
   history: HistoryEntry[];
+  attachments: Attachment[];
 }
 
 export interface PageMeta {
@@ -56,4 +67,6 @@ export interface Paginated<T> {
 export interface Stats {
   total: number;
   byStatus: Record<Status, number>;
+  byCategory: Record<Category, number>;
+  byPriority: Record<Priority, number>;
 }

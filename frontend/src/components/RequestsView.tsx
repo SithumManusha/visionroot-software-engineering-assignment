@@ -7,6 +7,7 @@ import { RequestFiltersBar } from "./RequestFiltersBar";
 import { RequestTable } from "./RequestTable";
 import { EmptyState, ErrorState, Spinner } from "./States";
 import { StatsCards } from "./StatsCards";
+import { DashboardCharts } from "./Charts";
 
 /** Stats + filters + table + pagination. Used by both the user dashboard and the admin dashboard. */
 export function RequestsView({ isAdmin, emptyAction }: { isAdmin: boolean; emptyAction?: React.ReactNode }) {
@@ -17,6 +18,7 @@ export function RequestsView({ isAdmin, emptyAction }: { isAdmin: boolean; empty
   return (
     <div className="space-y-6">
       <StatsCards stats={stats} />
+      <DashboardCharts stats={stats} />
       <div className="card overflow-hidden">
         <RequestFiltersBar filters={filters} onChange={setFilters} />
         {error ? (
