@@ -9,6 +9,7 @@ export const api = () => request(app);
 
 /** Empty all tables (children first). */
 export async function resetDb() {
+  await prisma.attachment.deleteMany();
   await prisma.requestStatusHistory.deleteMany();
   await prisma.serviceRequest.deleteMany();
   await prisma.revokedToken.deleteMany();

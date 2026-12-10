@@ -18,6 +18,8 @@ export default defineConfig({
       JWT_SECRET: 'test-only-secret-not-used-anywhere-else-123456',
       JWT_EXPIRES_IN: '1h',
       BCRYPT_SALT_ROUNDS: '4',
+      UPLOAD_DIR: 'tmp-test-uploads',
+      MAX_UPLOAD_MB: '1',
     },
   },
 });

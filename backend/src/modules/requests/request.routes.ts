@@ -9,6 +9,7 @@ import {
   updateStatusSchema,
 } from './request.schemas';
 import * as controller from './request.controller';
+import { attachmentRouter } from '../attachments/attachment.routes';
 
 export const requestRouter = Router();
 
@@ -23,3 +24,4 @@ requestRouter.put('/:id', validate(idParamSchema, 'params'), validate(updateRequ
 requestRouter.patch('/:id', validate(idParamSchema, 'params'), validate(updateRequestSchema), controller.update);
 requestRouter.patch('/:id/status', validate(idParamSchema, 'params'), validate(updateStatusSchema), controller.updateStatus);
 requestRouter.delete('/:id', validate(idParamSchema, 'params'), controller.cancel);
+requestRouter.use('/:id/attachments', attachmentRouter);

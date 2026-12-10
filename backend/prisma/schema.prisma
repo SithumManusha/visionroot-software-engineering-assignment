@@ -50,6 +50,7 @@ model User {
 
   requests       ServiceRequest[]
   statusChanges  RequestStatusHistory[]
+  attachments    Attachment[]
 
   @@map("users")
 }
@@ -67,7 +68,8 @@ model ServiceRequest {
   ownerId String
   owner   User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
-  history RequestStatusHistory[]
+  history     RequestStatusHistory[]
+  attachments Attachment[]
 
   @@index([ownerId])
   @@index([status])
@@ -92,6 +94,26 @@ model RequestStatusHistory {
 
   @@index([requestId])
   @@map("request_status_history")
+}
+
+// Files uploaded to a request. The file itself is stored on disk (UPLOAD_DIR);
+// the database keeps the metadata and the generated storage name.
+model Attachment {
+  id           String   @id @default(uuid())
+  originalName String   @db.VarChar(255)
+  storedName   String   @unique
+  mimeType     String   @db.VarChar(100)
+  size         Int
+  createdAt    DateTime @default(now())
+
+  requestId String
+  request   ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  uploadedById String
+  uploadedBy   User   @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
+  @@map("attachments")
 }
 
 // Tokens that were logged out before they expired.
