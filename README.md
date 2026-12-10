@@ -68,8 +68,8 @@ Built for the **VisionRoot (Pvt) Ltd – Software Engineering Intern Technical A
 Requires Docker Desktop.
 
 ```bash
-git clone https://github.com/SithumManusha/visionroot-software-engineering-assignment.git
-cd visionroot-software-engineering-assignment
+git clone https://github.com/SithumManusha/visionroot-service-request-system.git
+cd visionroot-service-request-system
 docker compose up --build
 ```
 
