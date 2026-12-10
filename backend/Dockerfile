@@ -13,11 +13,12 @@ RUN npm run build
 FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production
-COPY package*.json ./
-RUN npm ci --omit=dev && npm install --no-save prisma@6 tsx
-COPY prisma ./prisma
-RUN npx prisma generate
+# node_modules is copied from the build stage because the Prisma CLI (migrations)
+# and tsx (seed script) are needed at container start.
+COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+COPY package*.json ./
+COPY prisma ./prisma
 EXPOSE 4000
 # Apply migrations, seed demo data (idempotent), then start the API.
 CMD ["sh", "-c", "npx prisma migrate deploy && npx tsx prisma/seed.ts && node dist/server.js"]
