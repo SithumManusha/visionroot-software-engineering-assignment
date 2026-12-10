@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { RequireAuth } from "@/components/RequireAuth";
 import { PriorityText, StatusBadge } from "@/components/Badges";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { Attachments } from "@/components/Attachments";
 import { ErrorState, Spinner } from "@/components/States";
 import { useToast } from "@/components/Toast";
 import { api, ApiError } from "@/lib/api";
@@ -113,6 +114,16 @@ export default function RequestDetailPage() {
             <h2 className="mt-6 mb-2 text-sm font-medium text-slate-500">Description</h2>
             <p className="text-sm leading-relaxed break-words whitespace-pre-wrap text-slate-700">{request.description}</p>
 
+            {user && (
+              <Attachments
+                requestId={request.id}
+                attachments={request.attachments}
+                canModify={request.status !== "RESOLVED" && request.status !== "CANCELLED"}
+                user={user}
+                onChange={load}
+              />
+            )}
+
             {(canEdit || actions.length > 0) && (
               <div className="mt-8 flex flex-wrap gap-3 border-t border-slate-100 pt-6">
                 {canEdit && <Link href={`/requests/${id}/edit`} className="btn-secondary">Edit</Link>}
@@ -137,7 +148,7 @@ export default function RequestDetailPage() {
             <ol className="relative space-y-5 border-l border-slate-200 pl-5">
               {request.history.map((h) => (
                 <li key={h.id} className="relative">
-                  <span className="absolute top-1.5 -left-[25px] h-2.5 w-2.5 rounded-full bg-brand-500 ring-4 ring-white" />
+                  <span className="absolute top-1.5 -left-[25px] h-2.5 w-2.5 rounded-full bg-brand-500 ring-4 ring-surface" />
                   <p className="text-sm">
                     {h.fromStatus ? (
                       <>

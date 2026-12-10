@@ -46,28 +46,45 @@ export async function api<T>(
     if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, String(v));
   }
 
+  const res = await send(url, options.method ?? "GET", options.body);
+  if (res.status === 204) return undefined as T;
+  return (await res.json()) as T;
+}
+
+/** Download a protected file (needs the Bearer token, so a plain <a href> would not work). */
+export async function downloadFile(path: string, fileName: string) {
+  const res = await send(new URL(API_URL + path), "GET");
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+async function send(url: URL, method: string, body?: unknown): Promise<Response> {
   const token = tokenStore.get();
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
   let res: Response;
   try {
     res = await fetch(url, {
-      method: options.method ?? "GET",
+      method,
       headers: {
-        ...(options.body !== undefined && { "Content-Type": "application/json" }),
+        // For FormData the browser sets the multipart Content-Type (with boundary) itself.
+        ...(body !== undefined && !isForm && { "Content-Type": "application/json" }),
         ...(token && { Authorization: `Bearer ${token}` }),
       },
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, "NETWORK_ERROR", "Cannot reach the server. Please check your connection.");
   }
 
-  if (res.status === 204) return undefined as T;
-  const json = await res.json().catch(() => ({}));
-
   if (!res.ok) {
+    const json = await res.json().catch(() => ({}));
     const err = json?.error ?? {};
     if (res.status === 401 && token) onUnauthorized?.();
     throw new ApiError(res.status, err.code ?? "ERROR", err.message ?? "Something went wrong", err.details ?? []);
   }
-  return json as T;
+  return res;
 }

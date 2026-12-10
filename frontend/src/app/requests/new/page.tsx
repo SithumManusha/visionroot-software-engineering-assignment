@@ -14,7 +14,7 @@ export default function NewRequestPage() {
 
   async function create(values: RequestFormValues) {
     const res = await api<{ data: ServiceRequest }>("/requests", { method: "POST", body: values });
-    toast("Request created");
+    toast("Request created. You can now attach files.");
     router.push(`/requests/${res.data.id}`);
   }
 
