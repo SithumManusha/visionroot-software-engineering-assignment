@@ -1,0 +1,106 @@
+// Prisma schema for the Service Request Management System.
+// Database: PostgreSQL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum RequestStatus {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+  CANCELLED
+}
+
+enum RequestCategory {
+  TECHNICAL
+  BILLING
+  ACCOUNT
+  OTHER
+}
+
+// Declaration order matters: PostgreSQL sorts enums by this order,
+// so "sort by priority" gives LOW < MEDIUM < HIGH < URGENT.
+enum RequestPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String   @db.VarChar(100)
+  email        String   @unique @db.VarChar(255)
+  passwordHash String
+  role         Role     @default(USER)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  requests       ServiceRequest[]
+  statusChanges  RequestStatusHistory[]
+
+  @@map("users")
+}
+
+model ServiceRequest {
+  id          String          @id @default(uuid())
+  title       String          @db.VarChar(150)
+  description String          @db.Text
+  category    RequestCategory
+  priority    RequestPriority @default(MEDIUM)
+  status      RequestStatus   @default(PENDING)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  ownerId String
+  owner   User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  history RequestStatusHistory[]
+
+  @@index([ownerId])
+  @@index([status])
+  @@index([category])
+  @@index([priority])
+  @@index([createdAt])
+  @@map("service_requests")
+}
+
+// Audit trail: one row every time a request's status changes.
+model RequestStatusHistory {
+  id         String         @id @default(uuid())
+  fromStatus RequestStatus?
+  toStatus   RequestStatus
+  changedAt  DateTime       @default(now())
+
+  requestId String
+  request   ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  changedById String
+  changedBy   User   @relation(fields: [changedById], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
+  @@map("request_status_history")
+}
+
+// Tokens that were logged out before they expired.
+// The auth middleware rejects any JWT whose id (jti) is in this table.
+model RevokedToken {
+  jti       String   @id
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+  @@map("revoked_tokens")
+}
