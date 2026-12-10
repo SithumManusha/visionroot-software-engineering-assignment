@@ -12,7 +12,6 @@ export function notFoundHandler(req: Request, _res: Response, next: NextFunction
  * { "error": { "code": "...", "message": "...", "details"?: [...] } }
  * Unknown errors become 500 and their stack trace is never sent to the client.
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction) {
   if (err instanceof AppError) {
     return res.status(err.statusCode).json({
