@@ -4,6 +4,12 @@ A full-stack web application where registered users create and track service req
 
 Built for the **VisionRoot (Pvt) Ltd – Software Engineering Intern Technical Assignment**.
 
+**Objectives**
+- Let users raise service requests and follow them until they are resolved.
+- Give administrators one place to find, prioritise and resolve every request.
+- Enforce the status workflow and access rules on the **backend**, so the API stays safe even without the UI.
+- Keep the code easy to maintain and well tested, and the project quick to run (one `docker compose up`).
+
 | | |
 |---|---|
 | **Frontend** | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
