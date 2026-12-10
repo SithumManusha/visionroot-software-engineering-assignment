@@ -247,7 +247,10 @@ describe('Admin search, filter, sort and pagination', () => {
     await api().delete(`/api/requests/${r1.id}`).set(user.auth);
 
     const mine = await api().get('/api/requests/stats').set(user.auth);
-    expect(mine.body.data).toEqual({ total: 2, byStatus: { PENDING: 1, IN_PROGRESS: 0, RESOLVED: 0, CANCELLED: 1 } });
+    expect(mine.body.data.total).toBe(2);
+    expect(mine.body.data.byStatus).toEqual({ PENDING: 1, IN_PROGRESS: 0, RESOLVED: 0, CANCELLED: 1 });
+    expect(mine.body.data.byCategory.TECHNICAL).toBe(2);
+    expect(mine.body.data.byPriority).toEqual({ LOW: 0, MEDIUM: 0, HIGH: 2, URGENT: 0 });
 
     const all = await api().get('/api/requests/stats').set(admin.auth);
     expect(all.body.data.total).toBe(3);

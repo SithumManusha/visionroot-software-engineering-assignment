@@ -1,20 +1,22 @@
-import { Prisma, RequestStatus, Role } from '@prisma/client';
+import { Prisma, RequestCategory, RequestPriority, RequestStatus, Role } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { AppError } from '../../utils/AppError';
-import { canRoleTransition, isValidTransition } from './statusTransitions';
+import { canRoleTransition, FINAL_STATUSES, isValidTransition } from './statusTransitions';
+import { notifyStatusChange } from '../notifications/notification.service';
 import type { CreateRequestInput, ListRequestsQuery, UpdateRequestInput } from './request.schemas';
 
 type Actor = { id: string; role: Role };
 
 const requestInclude = {
   owner: { select: { id: true, name: true, email: true } },
+  _count: { select: { attachments: true } },
 } satisfies Prisma.ServiceRequestInclude;
 
 /**
  * Load a request and check the actor may see it.
  * A USER asking for someone else's request gets 404 (not 403) so we don't reveal that it exists.
  */
-async function getAccessibleRequest(id: string, actor: Actor) {
+export async function getAccessibleRequest(id: string, actor: Actor) {
   const request = await prisma.serviceRequest.findUnique({ where: { id }, include: requestInclude });
   if (!request) throw AppError.notFound('Service request');
   if (actor.role !== Role.ADMIN && request.ownerId !== actor.id) throw AppError.notFound('Service request');
@@ -73,12 +75,26 @@ export async function listRequests(query: ListRequestsQuery, actor: Actor) {
 
 export async function getRequestById(id: string, actor: Actor) {
   const request = await getAccessibleRequest(id, actor);
-  const history = await prisma.requestStatusHistory.findMany({
-    where: { requestId: id },
-    orderBy: { changedAt: 'asc' },
-    include: { changedBy: { select: { id: true, name: true, role: true } } },
-  });
-  return { ...request, history };
+  const [history, attachments] = await Promise.all([
+    prisma.requestStatusHistory.findMany({
+      where: { requestId: id },
+      orderBy: { changedAt: 'asc' },
+      include: { changedBy: { select: { id: true, name: true, role: true } } },
+    }),
+    prisma.attachment.findMany({
+      where: { requestId: id },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true,
+        originalName: true,
+        mimeType: true,
+        size: true,
+        createdAt: true,
+        uploadedBy: { select: { id: true, name: true } },
+      },
+    }),
+  ]);
+  return { ...request, history, attachments };
 }
 
 export async function updateRequest(id: string, input: UpdateRequestInput, actor: Actor) {
@@ -104,7 +120,7 @@ export async function changeStatus(id: string, to: RequestStatus, actor: Actor) 
     throw AppError.forbidden('You can only cancel your own PENDING requests');
   }
 
-  return prisma.$transaction(async (tx) => {
+  const updated = await prisma.$transaction(async (tx) => {
     // "where status = from" guards against two people changing it at the same time.
     const result = await tx.serviceRequest.updateMany({ where: { id, status: from }, data: { status: to } });
     if (result.count === 0) {
@@ -115,6 +131,20 @@ export async function changeStatus(id: string, to: RequestStatus, actor: Actor) 
     });
     return tx.serviceRequest.findUniqueOrThrow({ where: { id }, include: requestInclude });
   });
+
+  // Email the owner when somebody else (an admin) changed their request. Not awaited on purpose.
+  if (updated.ownerId !== actor.id) {
+    const changer = await prisma.user.findUnique({ where: { id: actor.id }, select: { name: true } });
+    void notifyStatusChange({
+      to: updated.owner,
+      requestId: id,
+      title: updated.title,
+      from,
+      toStatus: to,
+      changedBy: changer?.name ?? 'Support team',
+    });
+  }
+  return updated;
 }
 
 /** DELETE = cancel. We keep the record (soft cancel) so history is never lost. */
@@ -122,12 +152,30 @@ export function cancelRequest(id: string, actor: Actor) {
   return changeStatus(id, RequestStatus.CANCELLED, actor);
 }
 
-/** Small summary for dashboards: count of requests per status. */
+/** Summary for dashboards and charts: counts per status, category and priority. */
 export async function getStats(actor: Actor) {
   const where = actor.role === Role.ADMIN ? {} : { ownerId: actor.id };
-  const groups = await prisma.serviceRequest.groupBy({ by: ['status'], where, _count: { _all: true } });
-  const byStatus = Object.fromEntries(Object.values(RequestStatus).map((s) => [s, 0])) as Record<RequestStatus, number>;
-  for (const g of groups) byStatus[g.status] = g._count._all;
+  const [byStatusRows, byCategoryRows, byPriorityRows] = await Promise.all([
+    prisma.serviceRequest.groupBy({ by: ['status'], where, _count: { _all: true } }),
+    prisma.serviceRequest.groupBy({ by: ['category'], where, _count: { _all: true } }),
+    prisma.serviceRequest.groupBy({ by: ['priority'], where, _count: { _all: true } }),
+  ]);
+
+  // Start every key at 0 so the frontend always gets the full set.
+  const zeros = <T extends string>(values: T[]) => Object.fromEntries(values.map((v) => [v, 0])) as Record<T, number>;
+  const byStatus = zeros(Object.values(RequestStatus));
+  const byCategory = zeros(Object.values(RequestCategory));
+  const byPriority = zeros(Object.values(RequestPriority));
+  for (const r of byStatusRows) byStatus[r.status] = r._count._all;
+  for (const r of byCategoryRows) byCategory[r.category] = r._count._all;
+  for (const r of byPriorityRows) byPriority[r.priority] = r._count._all;
+
   const total = Object.values(byStatus).reduce((a, b) => a + b, 0);
-  return { total, byStatus };
+  return { total, byStatus, byCategory, byPriority };
+}
+
+export function assertNotFinal(status: RequestStatus) {
+  if (FINAL_STATUSES.includes(status)) {
+    throw AppError.conflict(`Attachments cannot be changed on a ${status} request`, 'REQUEST_CLOSED');
+  }
 }
