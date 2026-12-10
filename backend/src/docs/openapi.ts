@@ -33,7 +33,7 @@ export const openApiDocument = {
       'Status rules: PENDING → IN_PROGRESS | CANCELLED, IN_PROGRESS → RESOLVED | CANCELLED. RESOLVED and CANCELLED are final.',
   },
   servers: [{ url: '/' }],
-  tags: [{ name: 'Auth' }, { name: 'Requests' }, { name: 'Users (admin)' }, { name: 'Health' }],
+  tags: [{ name: 'Auth' }, { name: 'Requests' }, { name: 'Attachments' }, { name: 'Users (admin)' }, { name: 'Health' }],
   components: {
     securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
     schemas: {
@@ -231,7 +231,7 @@ export const openApiDocument = {
     '/api/requests/stats': {
       get: {
         tags: ['Requests'],
-        summary: 'Counts per status (USER: own, ADMIN: all)',
+        summary: 'Counts per status, category and priority for dashboards (USER: own, ADMIN: all)',
         security: [{ bearerAuth: [] }],
         responses: { 200: { description: 'OK' }, 401: errorResponse('Not authenticated') },
       },
@@ -300,6 +300,45 @@ export const openApiDocument = {
           404: errorResponse('Not found'),
           409: errorResponse('Invalid status transition'),
         },
+      },
+    },
+    '/api/requests/{id}/attachments': {
+      post: {
+        tags: ['Attachments'],
+        summary: 'Upload a file to a request (PNG, JPG, WEBP, PDF, TXT; max 5 MB; max 5 files; not on closed requests)',
+        security: [{ bearerAuth: [] }],
+        parameters: [idParam],
+        requestBody: {
+          required: true,
+          content: {
+            'multipart/form-data': {
+              schema: { type: 'object', required: ['file'], properties: { file: { type: 'string', format: 'binary' } } },
+            },
+          },
+        },
+        responses: {
+          201: { description: 'Uploaded' },
+          400: errorResponse('No file / file type not allowed'),
+          404: errorResponse('Request not found'),
+          409: errorResponse('Request closed or attachment limit reached'),
+          413: errorResponse('File too large'),
+        },
+      },
+    },
+    '/api/requests/{id}/attachments/{attachmentId}': {
+      get: {
+        tags: ['Attachments'],
+        summary: 'Download an attachment',
+        security: [{ bearerAuth: [] }],
+        parameters: [idParam, { name: 'attachmentId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        responses: { 200: { description: 'The file' }, 404: errorResponse('Not found') },
+      },
+      delete: {
+        tags: ['Attachments'],
+        summary: 'Delete an attachment (uploader or admin, request must be open)',
+        security: [{ bearerAuth: [] }],
+        parameters: [idParam, { name: 'attachmentId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        responses: { 204: { description: 'Deleted' }, 403: errorResponse('Not the uploader'), 404: errorResponse('Not found'), 409: errorResponse('Request closed') },
       },
     },
     '/api/users': {
