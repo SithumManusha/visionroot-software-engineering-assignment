@@ -1,5 +1,6 @@
 # One command to run everything:  docker compose up --build
 # Frontend: http://localhost:3000   API: http://localhost:4000/api   Swagger: http://localhost:4000/api/docs
+# Test email inbox (Mailpit): http://localhost:8025
 services:
   db:
     image: postgres:16-alpine
@@ -27,11 +28,26 @@ services:
       JWT_SECRET: ${JWT_SECRET:-local-docker-demo-secret-change-me-please-0123456789}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1h}
       CORS_ORIGIN: http://localhost:3000
+      APP_URL: http://localhost:3000
+      UPLOAD_DIR: /app/uploads
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
     ports:
       - "4000:4000"
+    volumes:
+      - uploads:/app/uploads
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  # Fake SMTP server + web inbox, so status-change emails can be seen without a real mail account.
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"
+      - "1025:1025"
 
   frontend:
     build:
@@ -45,3 +61,4 @@ services:
 
 volumes:
   pgdata:
+  uploads:
