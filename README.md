@@ -17,6 +17,21 @@ Built for the **VisionRoot (Pvt) Ltd – Software Engineering Intern Technical A
 
 ---
 
+## Submission checklist (assignment section 17)
+
+| # | Item | Where |
+|---|---|---|
+| 1 | Repository name | `visionroot-software-engineering-assignment` |
+| 2 | Git repository URL | https://github.com/SithumManusha/visionroot-software-engineering-assignment |
+| 3 | Drive URL (demo video) | Sent in the submission email |
+| 4 | Complete source code | [`backend/`](backend), [`frontend/`](frontend) |
+| 5 | README.md | This file |
+| 6 | `.env.example` | [`backend/.env.example`](backend/.env.example), [`frontend/.env.example`](frontend/.env.example), [root `.env.example`](.env.example) (Docker) |
+| 7 | Database schema documentation | [`docs/DATABASE.md`](docs/DATABASE.md) · [`schema.prisma`](backend/prisma/schema.prisma) · [migrations](backend/prisma/migrations) |
+| 8 | API documentation / Postman collection | Swagger UI at `/api/docs` · [Postman collection](docs/postman/SRMS.postman_collection.json) + [environment](docs/postman/SRMS.postman_environment.json) |
+| 9 | Automated tests | [`backend/tests/`](backend/tests) (79) · [`frontend/tests/`](frontend/tests) (23) · [CI](.github/workflows/ci.yml) |
+| 10 | Setup / run instructions | [Quick start](#2-quick-start) |
+
 ## Contents
 
 1. [Features](#1-features)
@@ -68,8 +83,8 @@ Built for the **VisionRoot (Pvt) Ltd – Software Engineering Intern Technical A
 Requires Docker Desktop.
 
 ```bash
-git clone https://github.com/SithumManusha/visionroot-service-request-system.git
-cd visionroot-service-request-system
+git clone https://github.com/SithumManusha/visionroot-software-engineering-assignment.git
+cd visionroot-software-engineering-assignment
 docker compose up --build
 ```
 
@@ -200,6 +215,8 @@ frontend/src/
 ```
 
 ## 5. Database design
+
+Full table-by-table documentation: **[docs/DATABASE.md](docs/DATABASE.md)**.
 
 ```mermaid
 erDiagram
@@ -339,6 +356,8 @@ Error response format (always the same shape):
 ## 8. API reference
 
 Interactive documentation: **http://localhost:4000/api/docs** (Swagger UI). Raw OpenAPI JSON: `/api/docs.json`.
+
+**Postman:** import [`docs/postman/SRMS.postman_collection.json`](docs/postman/SRMS.postman_collection.json) and [`docs/postman/SRMS.postman_environment.json`](docs/postman/SRMS.postman_environment.json), select the *SRMS Local* environment, then run *Auth → Login as admin* and *Login as user* (tokens are saved automatically). Requests include test scripts (e.g. the invalid transition returns 409).
 
 Click **Authorize** in Swagger and paste the token from `POST /api/auth/login`.
 
