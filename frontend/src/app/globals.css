@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Dark mode is switched on by adding class="dark" to <html> (see ThemeToggle). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --color-brand-50: #ecfdf5;
@@ -8,15 +11,55 @@
   --color-brand-600: #059669;
   --color-brand-700: #047857;
   --color-ink: #0f172a;
+  --color-surface: #ffffff; /* background of cards, inputs, navbar */
 }
 
 body {
   @apply bg-slate-50 text-slate-800 antialiased;
 }
 
+/*
+ * Dark theme: instead of adding a dark: class to every element, we swap the colour
+ * variables that the utilities read. The slate (grey) scale is reversed, and light
+ * tints (-50) / dark text (-700/-800) become their dark-mode equivalents.
+ */
+.dark {
+  color-scheme: dark;
+  --color-surface: #0f172a;
+  --color-ink: #f8fafc;
+  --color-slate-50: #020617;
+  --color-slate-100: #1e293b;
+  --color-slate-200: #334155;
+  --color-slate-300: #475569;
+  --color-slate-400: #64748b;
+  --color-slate-500: #94a3b8;
+  --color-slate-600: #cbd5e1;
+  --color-slate-700: #e2e8f0;
+  --color-slate-800: #f1f5f9;
+  --color-slate-900: #f8fafc;
+
+  --color-brand-50: rgb(16 185 129 / 0.15);
+  --color-brand-700: #6ee7b7;
+  --color-amber-50: rgb(245 158 11 / 0.15);
+  --color-amber-700: #fcd34d;
+  --color-sky-50: rgb(14 165 233 / 0.15);
+  --color-sky-700: #7dd3fc;
+  --color-emerald-50: rgb(16 185 129 / 0.15);
+  --color-emerald-200: #065f46;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+  --color-rose-50: rgb(244 63 94 / 0.15);
+  --color-rose-200: #9f1239;
+  --color-rose-700: #fda4af;
+  --color-rose-800: #fecdd3;
+  --color-violet-50: rgb(139 92 246 / 0.15);
+  --color-violet-700: #c4b5fd;
+  --color-orange-600: #fb923c;
+}
+
 /* Small reusable building blocks (Tailwind v4 custom utilities) */
 @utility card {
-    @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+    @apply rounded-xl border border-slate-200 bg-surface shadow-sm;
 }
 
 @utility btn {
@@ -28,7 +71,7 @@ body {
 }
 
 @utility btn-secondary {
-    @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus-visible:ring-slate-400;
+    @apply btn border border-slate-300 bg-surface text-slate-700 hover:bg-slate-50 focus-visible:ring-slate-400;
 }
 
 @utility btn-danger {
@@ -36,7 +79,7 @@ body {
 }
 
 @utility input {
-    @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 focus:outline-none aria-[invalid=true]:border-rose-500;
+    @apply block w-full rounded-lg border border-slate-300 bg-surface px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 focus:outline-none aria-[invalid=true]:border-rose-500;
 }
 
 @utility label {
