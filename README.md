@@ -505,6 +505,7 @@ The API validates these at startup and exits with a clear message if something i
 | **Next.js + Tailwind** | Fast to build a responsive, accessible UI; file-based routing; production build with standalone output for Docker |
 | **Multer** | Standard Express middleware for `multipart/form-data` uploads, with size and type limits |
 | **Nodemailer + Mailpit** | Works with any SMTP server; Mailpit gives a local inbox to see the emails during development/demo |
+| **Dark mode via CSS variables** | Tailwind's colour variables are swapped under a `.dark` class (see `globals.css`), so components did not need separate `dark:` classes |
 | **Plain CSS charts** | The dashboard only needs simple bar charts, so no chart library (smaller bundle, accessible `meter` roles) |
 | **Vitest + Supertest** | Fast test runner with TypeScript support; Supertest calls the real Express app without opening a port |
 
@@ -520,7 +521,6 @@ The API validates these at startup and exits with a clear message if something i
 
 ## 13. Known limitations and future improvements
 
-- **Dark mode** is implemented by swapping Tailwind's colour variables under a `.dark` class (see `globals.css`), so components did not need separate `dark:` classes.
 - **Token in localStorage:** move to an `httpOnly` secure cookie with short-lived access tokens + refresh tokens.
 - **Emails are sent in-process.** If the API restarts while sending, the email is lost. A queue (e.g. RabbitMQ) with retries would make it reliable.
 - **Files are stored on the API server's disk.** With several servers, use object storage (e.g. S3). Files are not virus-scanned.
